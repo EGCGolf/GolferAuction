@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Golfer Auction</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#13204a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fa;--ink:#131f3f;--navy:#13204a;--green:#1e7f4a;--lime:#97cf45;--mute:#5b6a82;--line:#dde3ec;--sec:#e9eef5;--gold:#f0c24a;--red:#c0392b;--grad:linear-gradient(135deg,#0e1a45,#1a3a73 60%,#1f6f93)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+header{background:var(--grad);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px}
+header b{display:block;font:800 26px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}header small{color:var(--lime);font:600 11px Barlow;letter-spacing:.18em;text-transform:uppercase}
+main{max-width:640px;margin:0 auto;padding:12px}
+h2{font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
+h1{font:800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:6px 0 10px}
+small,.cap{color:var(--mute);font-size:13px}
+button,input,select{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:3px solid rgba(47,143,208,.5)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(19,32,74,.06)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.row>*{flex:1;min-width:90px}
+.pri{background:var(--green);color:#fff;border:0;font-weight:700;width:100%;margin-top:8px}.pri.sm{width:auto}.alt{background:var(--sec);border:0;font-weight:600}.del{color:var(--red);border-color:#f0c4c0}
+.seg{display:flex;gap:4px;background:var(--sec);padding:4px;border-radius:12px;margin:8px 0}.seg button{flex:1;border:0;background:none;border-radius:9px;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--mute);min-height:42px}.seg .on{background:var(--navy);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 12px rgba(19,32,74,.1)}
+nav button{border:0;border-radius:0;background:none;min-height:58px;font:600 12px Barlow;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-top:3px solid transparent}nav button.on{color:var(--green);border-top-color:var(--green)}nav .e{font-size:20px;line-height:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sec);border-radius:16px;padding:4px 4px 4px 12px;font-weight:600}.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:#fff}
+.up{color:var(--green);font-weight:700}.dn{color:var(--red);font-weight:700}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.lr:first-child{border-top:0}.lr .t{flex:1;font-weight:600}.lr b{font:700 20px "Barlow Condensed"}
+button.sw{width:52px;height:30px;min-height:0;flex:none;border-radius:15px;border:0;background:#c3c9d6;position:relative;padding:0}button.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}button.sw.on{background:var(--green)}button.sw.on:after{left:25px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}.st small{display:block;font:600 11px "Barlow Condensed";text-transform:uppercase;letter-spacing:.12em}.st b{font:800 26px/1 "Barlow Condensed";display:block;margin-top:5px}
+.win{border:2px solid var(--lime);background:#f4fbe8}.ev{cursor:pointer}
+.big{font:800 22px "Barlow Condensed"}
+</style></head><body>
+<header><small>Ad hoc golf auctions</small><b>Golfer Auction</b></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const KEY="golferAuction.v1";
+const fresh=()=>({people:[],events:[]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+let tab="events",curId=null,sub="lots";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert("This browser would not save. Export a backup from the Backup tab.")}};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=v=>parseFloat(String(v??"").replace(/[£,]/g,""))||0;
+const m=v=>"£"+(Math.round(v*100)/100).toFixed(2).replace(/\.00$/,"");
+const uid=()=>Math.random().toString(36).slice(2,9),$=id=>document.getElementById(id);
+const zz=n=>String(n).padStart(2,"0"),todayIso=()=>{const d=new Date();return `${d.getFullYear()}-${zz(d.getMonth()+1)}-${zz(d.getDate())}`};
+const uk=iso=>{const x=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return x?`${x[3]}/${x[2]}/${x[1]}`:""};
+const ev=()=>S.events.find(e=>e.id===curId);
+function calc(e){
+  const lots=e.lots.filter(l=>l.golfer&&num(l.price)>0&&l.bidders.length),pot=lots.reduce((t,l)=>t+num(l.price),0);
+  const scored=lots.filter(l=>l.score!==""&&!isNaN(parseFloat(l.score)));let win=[];
+  if(!e.manual&&scored.length){const mx=Math.max(...scored.map(l=>parseFloat(l.score)));win=scored.filter(l=>parseFloat(l.score)===mx).map(l=>l.id)}
+  else win=(e.winners||[]).filter(id=>lots.some(l=>l.id===id));
+  const owes={},get={},wl=lots.filter(l=>win.includes(l.id));
+  lots.forEach(l=>l.bidders.forEach(b=>owes[b]=(owes[b]||0)+num(l.price)/l.bidders.length));
+  wl.forEach(l=>l.bidders.forEach(b=>get[b]=(get[b]||0)+pot/wl.length/l.bidders.length));
+  return{lots,pot,wl,owes,get,scored,decided:wl.length>0};
+}
+function totals(){const t={};S.events.forEach(e=>{const c=calc(e);if(!c.decided)return;const all=new Set([...Object.keys(c.owes),...Object.keys(c.get)]);all.forEach(p=>{const x=t[p]??={net:0,won:0,bet:0,n:0};x.net+=(c.get[p]||0)-(c.owes[p]||0);x.bet+=c.owes[p]||0;x.won+=c.get[p]||0;x.n++})});return t}
+function settle(t){const d=Object.entries(t).map(([p,x])=>[p,Math.round(x.net*100)/100]).filter(x=>Math.abs(x[1])>=0.01),pay=d.filter(x=>x[1]<0).map(x=>[x[0],-x[1]]).sort((a,b)=>b[1]-a[1]),rec=d.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),out=[];
+  let i=0,j=0;while(i<pay.length&&j<rec.length){const a=Math.min(pay[i][1],rec[j][1]);out.push([pay[i][0],rec[j][0],a]);pay[i][1]-=a;rec[j][1]-=a;if(pay[i][1]<0.01)i++;if(rec[j][1]<0.01)j++}return out}
+const people=()=>[...S.people].sort((a,b)=>a.localeCompare(b));
+function go(t,id){tab=t;if(id!==undefined)curId=id;render();scrollTo(0,0)}
+function render(){
+  $("nav").innerHTML=[["events","🔨","Auctions"],["totals","💷","Totals"],["people","👥","People"],["backup","💾","Backup"]].map(([k,e,l])=>`<button class="${tab===k||(k==="events"&&tab==="event")?"on":""}" onclick="go('${k}',null)"><span class="e">${e}</span>${l}</button>`).join("");
+  $("app").innerHTML=({events:vEvents,event:vEvent,totals:vTotals,people:vPeople,backup:vBackup})[tab]();
+}
+/* ---- auctions list ---- */
+function vEvents(){
+  return `<h1>Auctions</h1><button class="pri" onclick="newEvent()">+ New auction</button>`+(S.events.length?[...S.events].reverse().map(e=>{const c=calc(e);return `<div class="card ev" onclick="go('event','${e.id}')"><div class="row" style="margin:0"><b style="flex:2">${esc(e.name)}</b><span class="cap">${uk(e.date)}</span></div><div class="cap">${c.lots.length} golfer${c.lots.length===1?"":"s"} · pot ${m(c.pot)} · ${c.decided?`<span class="up">Won by ${esc(Object.keys(c.get).join(" & "))}</span>`:"result to come"}</div></div>`}).join(""):`<p class="cap" style="margin-top:12px">No auctions yet. Start one, add the golfers and who bought them, then enter the result.</p>`);
+}
+function newEvent(){const e={id:uid(),name:"Auction "+uk(todayIso()),date:todayIso(),lots:[],winners:[],manual:false,paid:{}};S.events.push(e);save();go("event",e.id);sub="lots"}
+/* ---- one auction ---- */
+function vEvent(){const e=ev();if(!e){tab="events";return vEvents()}const c=calc(e);
+  return `<div class="row" style="margin:0"><button class="alt" style="flex:none" onclick="go('events',null)">‹ All auctions</button></div><h1 style="margin-top:12px">${esc(e.name)}</h1>
+  <div class="stats"><div class="st"><small>Golfers</small><b>${c.lots.length}</b></div><div class="st"><small>Pot</small><b>${m(c.pot)}</b></div><div class="st"><small>Status</small><b style="font-size:18px">${c.decided?"Won":"Open"}</b></div></div>
+  <div class="seg">${[["lots","Golfers"],["result","Result"],["cash","Cash"]].map(([k,l])=>`<button class="${sub===k?"on":""}" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>`+({lots:sLots,result:sResult,cash:sCash})[sub](e,c);
+}
+function sLots(e){
+  return `<datalist id="pl">${people().map(p=>`<option value="${esc(p)}">`).join("")}</datalist>`+e.lots.map((l,i)=>`<div class="card"><div class="row" style="margin-top:0"><input list="pl" placeholder="Golfer" value="${esc(l.golfer)}" onchange="setLot(${i},'golfer',this.value)" style="flex:2"><input type="number" inputmode="decimal" placeholder="Price £" value="${esc(l.price)}" onchange="setLot(${i},'price',this.value)"></div>
+  <div class="cap" style="margin-top:8px">Bought by${l.bidders.length>1?` (split ${l.bidders.length} ways: ${m(num(l.price)/l.bidders.length)} each)`:""}</div><div class="chips">${l.bidders.map((b,j)=>`<span class="chip">${esc(b)}<button onclick="rmB(${i},${j})" aria-label="Remove">×</button></span>`).join("")||'<span class="cap">Nobody yet</span>'}</div>
+  <div class="row"><select onchange="addB(${i},this)"><option value="">+ Add a buyer</option>${people().filter(p=>!l.bidders.includes(p)).map(p=>`<option>${esc(p)}</option>`).join("")}</select><input type="number" inputmode="numeric" placeholder="Score (optional)" value="${esc(l.score)}" onchange="setLot(${i},'score',this.value)"><button class="del" style="flex:none" onclick="delLot(${i})">Remove</button></div></div>`).join("")+`<button class="pri" onclick="addLot()">+ Add a golfer</button>${S.people.length?"":'<p class="cap" style="margin-top:8px">Add your group in the People tab first so you can pick buyers from a list.</p>'}`;
+}
+function addLot(){const e=ev();e.lots.push({id:uid(),golfer:"",price:"",bidders:[],score:""});save();render()}
+function setLot(i,k,v){ev().lots[i][k]=v;save();render()}
+function delLot(i){if(confirm("Remove this golfer?")){ev().lots.splice(i,1);save();render()}}
+function addB(i,el){if(el.value){ev().lots[i].bidders.push(el.value);save();render()}}
+function rmB(i,j){ev().lots[i].bidders.splice(j,1);save();render()}
+function sResult(e,c){
+  if(!c.lots.length)return '<p class="cap">Add the golfers first.</p>';
+  const auto=c.scored.length&&!e.manual;
+  return `<div class="card"><b>Who won?</b><div class="cap">${auto?"Worked out from the scores you entered. The best score wins the whole pot.":"Tick the winning golfer. If two golfers tie, tick both and the pot is shared."}</div>
+  ${c.lots.map(l=>`<div class="lr"><button type="button" class="sw ${c.wl.some(x=>x.id===l.id)?"on":""}" role="switch" aria-label="${esc(l.golfer)} won" ${auto?"disabled":`onclick="togWin('${l.id}')"`}></button><span class="t">${esc(l.golfer)}<br><small>bought by ${esc(l.bidders.join(" & "))} · ${m(num(l.price))}${l.score!==""?" · score "+esc(l.score):""}</small></span></div>`).join("")}
+  ${c.scored.length?`<div class="row"><button class="alt" onclick="togManual()">${e.manual?"Use the scores instead":"Choose the winner myself"}</button></div>`:""}</div>
+  ${c.decided?`<div class="card win"><b class="big">${esc(c.wl.map(l=>l.golfer).join(" & "))} won</b><div class="cap">The ${m(c.pot)} pot ${c.wl.length>1?"is split between the winning golfers":"goes to"}:</div>${Object.entries(c.get).map(([p,v])=>`<div class="lr"><span class="t">${esc(p)}</span><b class="up">${m(v)}</b></div>`).join("")}</div>`:'<p class="cap">No winner chosen yet.</p>'}`;
+}
+function togWin(id){const e=ev();e.winners=e.winners||[];const i=e.winners.indexOf(id);i<0?e.winners.push(id):e.winners.splice(i,1);save();render()}
+function togManual(){const e=ev();e.manual=!e.manual;save();render()}
+function sCash(e,c){
+  if(!c.lots.length)return '<p class="cap">Add the golfers first.</p>';e.paid=e.paid||{};
+  const O=Object.entries(c.owes),G=Object.entries(c.get),pd=k=>!!e.paid[k],inn=O.filter(([p])=>pd("c:"+p)).reduce((t,[,v])=>t+v,0),out=G.filter(([p])=>pd("p:"+p)).reduce((t,[,v])=>t+v,0);
+  return `<h2>Collect the cash</h2><div class="card">${O.map(([p,v])=>`<div class="lr"><button type="button" class="sw ${pd("c:"+p)?"on":""}" role="switch" aria-label="${esc(p)} paid" onclick="togPaid('c:${esc(p).replace(/'/g,"&#39;")}')"></button><span class="t">${esc(p)}<br><small>owes ${m(v)}</small></span></div>`).join("")}<div class="cap" style="margin-top:6px"><b>Collected ${m(inn)} of ${m(c.pot)}</b></div></div>
+  <h2>Pay out</h2>${c.decided?`<div class="card">${G.map(([p,v])=>`<div class="lr"><button type="button" class="sw ${pd("p:"+p)?"on":""}" role="switch" aria-label="${esc(p)} paid out" onclick="togPaid('p:${esc(p).replace(/'/g,"&#39;")}')"></button><span class="t">${esc(p)}<br><small class="up">gets ${m(v)}</small></span></div>`).join("")}<div class="cap" style="margin-top:6px"><b>Paid out ${m(out)} of ${m(c.pot)}</b></div></div>`:'<p class="cap">Enter the result first (Result tab).</p>'}
+  <div class="card"><b>Cash in hand: ${m(inn-out)}</b></div><button class="pri" onclick="shareEv()">Share to WhatsApp</button><div class="row"><button class="alt" onclick="renameEv()">Rename</button><button class="alt" onclick="dateEv()">Change date</button><button class="del" onclick="delEv()">Delete</button></div>`;
+}
+function togPaid(k){const e=ev();e.paid[k]=!e.paid[k];save();render()}
+function shareEv(){const e=ev(),c=calc(e);let t=`🔨 ${e.name} (${uk(e.date)})\nPot ${m(c.pot)}\n`;
+  t+=c.lots.map(l=>`• ${l.golfer}: ${l.bidders.join(" & ")} ${m(num(l.price))}`).join("\n")+"\n\n💷 To pay in:\n"+Object.entries(c.owes).map(([p,v])=>`${p} ${m(v)}`).join("\n");
+  if(c.decided)t+=`\n\n🏆 ${c.wl.map(l=>l.golfer).join(" & ")} won\n`+Object.entries(c.get).map(([p,v])=>`${p} gets ${m(v)}`).join("\n");
+  window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
+function renameEv(){const n=prompt("Name for this auction",ev().name);if(n){ev().name=n;save();render()}}
+function dateEv(){const v=prompt("Date as DD/MM/YYYY",uk(ev().date)),x=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(v||"");if(x){ev().date=`${x[3]}-${zz(x[2])}-${zz(x[1])}`;save();render()}else if(v)alert("Please type the date as DD/MM/YYYY, for example 15/04/2027")}
+function delEv(){if(confirm("Delete this whole auction?")){S.events=S.events.filter(e=>e.id!==curId);save();go("events",null)}}
+/* ---- totals ---- */
+function vTotals(){
+  const t=totals(),rows=Object.entries(t).sort((a,b)=>b[1].net-a[1].net),sp=settle(t);
+  return `<h1>Totals</h1><p class="cap">Across every auction that has a winner.</p>`+(rows.length?`<div class="card">${rows.map(([p,x])=>`<div class="lr"><span class="t">${esc(p)}<br><small>bet ${m(x.bet)} · won ${m(x.won)} · ${x.n} auction${x.n>1?"s":""}</small></span><b class="${x.net<0?"dn":"up"}">${x.net<0?"−":"+"}${m(Math.abs(x.net))}</b></div>`).join("")}</div>
+  <h2>Settle up</h2><div class="card">${sp.length?sp.map(([a,b,v])=>`<div class="lr"><span class="t">${esc(a)} pays ${esc(b)}</span><b>${m(v)}</b></div>`).join(""):'<span class="cap">Everyone is square.</span>'}</div><button class="pri" onclick="shareTot()">Share totals to WhatsApp</button>`:'<p class="cap">Totals appear once an auction has a winner.</p>');
+}
+function shareTot(){const t=totals(),r=Object.entries(t).sort((a,b)=>b[1].net-a[1].net);let s="💷 Auction totals\n"+r.map(([p,x])=>`${p}: ${x.net<0?"-":"+"}${m(Math.abs(x.net))}`).join("\n")+"\n\nSettle up:\n"+settle(t).map(([a,b,v])=>`${a} pays ${b} ${m(v)}`).join("\n");window.open("https://wa.me/?text="+encodeURIComponent(s),"_blank")}
+/* ---- people ---- */
+function vPeople(){return `<h1>People</h1><p class="cap">Everyone who might bid or be bid on. They show up in the buyer lists.</p><div class="row"><input id="np" placeholder="Name" onkeydown="if(event.key==='Enter')addP()"><button class="pri sm" style="flex:none;margin:0" onclick="addP()">Add</button></div>
+  <div class="card" style="margin-top:10px">${people().map(p=>`<div class="lr"><span class="t">${esc(p)}</span><button class="del" style="min-height:36px" onclick="rmP('${esc(p).replace(/'/g,"&#39;")}')">Remove</button></div>`).join("")||'<span class="cap">Nobody yet.</span>'}</div>
+  <div class="row"><button class="alt" onclick="bulkP()">Paste a list of names</button></div>`}
+function addP(){const v=$("np").value.trim();if(v&&!S.people.includes(v)){S.people.push(v);save()}render();setTimeout(()=>$("np")&&$("np").focus(),0)}
+function rmP(p){S.people=S.people.filter(x=>x!==p);save();render()}
+function bulkP(){const t=prompt("Paste names, one per line or separated by commas");if(t){t.split(/[\n,;]/).map(x=>x.trim()).filter(Boolean).forEach(n=>{if(!S.people.includes(n))S.people.push(n)});save();render()}}
+/* ---- backup ---- */
+function vBackup(){return `<h1>Backup</h1><p class="cap">Everything is saved on this phone only. Download a backup now and then, or to move to another phone.</p><button class="pri" onclick="exp()">Download backup</button>
+  <div class="card" style="margin-top:12px"><b>Restore from a backup</b><div class="row"><input type="file" id="imp" accept=".json,application/json"></div><button class="pri" onclick="imp()">Restore</button></div>
+  <div class="row"><button class="del" onclick="wipe()">Delete everything</button></div>`}
+function exp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download="golfer-auction-"+todayIso()+".json";a.click()}
+function imp(){const f=$("imp").files[0];if(!f)return alert("Choose a backup file first");const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.events||!d.people)throw 0;if(confirm("This replaces what is on this phone. Continue?")){S=d;save();go("events",null)}}catch(e){alert("That file is not a Golfer Auction backup")}};r.readAsText(f)}
+function wipe(){if(confirm("Delete ALL auctions and people from this phone?")){S=fresh();save();go("events",null)}}
+render();
+</script></body></html>
